@@ -34,12 +34,15 @@ export function searchTodos(todos: Todo[], rawQuery: string, catNameMap: Map<str
 
 /**
  * 计时记录搜索：匹配 TimeEntry 的标题与备注（大小写不敏感）。
- * 含自由计时（todoId 为空）也能命中 —— 这部分在 Todo 搜索里找不到，故独立成区。
+ * 只收「自由计时」（todoId 为空）—— 关联任务的计时，同一个事件在任务卡上已经展示，
+ * 搜索里再列一条计时记录就是同一件事重复两遍（用户 11-29 反馈）。
+ * ⚠️ 只影响搜索展示：timeEntries 数据一条不删，回顾页「时间都花在哪」/睡眠统计照常读它。
  */
 export function searchTimeEntries(entries: TimeEntry[], rawQuery: string): TimeEntry[] {
   const q = rawQuery.trim().toLowerCase();
-  if (!q) return entries;
-  return entries.filter((e) =>
+  const free = entries.filter((e) => !e.todoId);
+  if (!q) return free;
+  return free.filter((e) =>
     [e.title, e.note ?? ''].join(' ').toLowerCase().includes(q),
   );
 }

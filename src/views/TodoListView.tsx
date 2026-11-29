@@ -253,10 +253,19 @@ export default function TodoListView({ todos, query, listGroupKey }: { todos: To
         <EmptyState title="没有找到相关任务" desc="换个关键词试试，比如任务标题或清单名 🍵" />
       );
     }
+    // 按「卡片上显示的时间」倒序：已完成看打卡时间(effCompletedAt)、未完成看截止日，
+    // 都没时间才回退创建时间。最近完成/最近到期的排最上面（用户 11-29 要求）。
+    const searchTime = (t: Todo) =>
+      t.isCompleted
+        ? effCompletedAt(t)
+        : t.dueDate
+          ? +new Date(t.dueDate)
+          : +new Date(t.createdAt);
+    const searchedSorted = todos.slice().sort((a, b) => searchTime(b) - searchTime(a) || a.sortOrder - b.sortOrder);
     return (
       <div className="px-4 pb-40 pt-1">
         <div className="space-y-2.5">
-          {todos.map((t) => (
+          {searchedSorted.map((t) => (
             <TodoCard
               key={t.id}
               todo={t}
