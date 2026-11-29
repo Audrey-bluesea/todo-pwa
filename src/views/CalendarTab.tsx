@@ -9,7 +9,6 @@ import CalendarWeekTimelineView from './CalendarWeekTimelineView';
 import CalendarMonthGrid from './CalendarMonthGrid';
 import TodoListView from './TodoListView';
 import SearchBar from '../components/SearchBar';
-import TimerSearchCard from '../components/TimerSearchCard';
 import { IconCalendar, IconChevronLeft, IconChevronRight, IconGrid, IconList, IconSearch, IconSun, IconTimeline, IconWeek } from '../components/Icons';
 import ViewDropdown from '../components/ViewDropdown';
 import type { CalendarViewMode } from '../types';
@@ -162,19 +161,7 @@ export default function CalendarTab() {
         {searchActive ? (
           // w-full：父级是横向 flex，不加会按内容收缩，导致搜索卡片变「短」
           <div className="scroll-y h-full w-full pb-8">
-            {matchedEntries.length > 0 && (
-              <section className="px-3 pt-2">
-                <div className="px-1 pb-1.5 text-[12px] font-medium text-neutral-400">
-                  计时记录 · {matchedEntries.length}
-                </div>
-                <div className="flex flex-col gap-2">
-                  {matchedEntries.map((e) => (
-                    <TimerSearchCard key={e.id} entry={e} query={searchQuery} />
-                  ))}
-                </div>
-              </section>
-            )}
-            <TodoListView todos={searched} query={searchQuery} />
+            <TodoListView todos={searched} entries={matchedEntries} query={searchQuery} />
           </div>
         ) : view === 'list' ? (
           <CalendarListView />

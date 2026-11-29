@@ -1,11 +1,12 @@
 import { useMemo, useState, useCallback, useRef, useEffect, Fragment, type ReactNode } from 'react';
 import { useDataStore } from '../store/dataStore';
 import { useUIStore } from '../store/uiStore';
-import type { Todo } from '../types';
+import type { Todo, TimeEntry } from '../types';
 import type { GroupKey } from '../components/ViewSegment';
 import { dayDiff, startOfDay } from '../lib/date';
 import { effCompletedAt, splitForSort } from '../lib/sort';
 import TodoCard from '../components/TodoCard';
+import TimerSearchCard from '../components/TimerSearchCard';
 import EmptyState from '../components/EmptyState';
 import { IconChevronDown, IconChevronRight } from '../components/Icons';
 
@@ -24,7 +25,7 @@ interface Group {
  * 列表视图：永远按时间正序排列任务（时间分桶），不展示 section 分组。
  * 跨天任务按 dueDate 归桶（只出现一次），持续信息由 TodoCard 的竖色带+起止标签传达。
  */
-export default function TodoListView({ todos, query, listGroupKey }: { todos: Todo[]; query?: string; listGroupKey?: GroupKey }) {
+export default function TodoListView({ todos, query, listGroupKey, entries = [] }: { todos: Todo[]; query?: string; listGroupKey?: GroupKey; entries?: TimeEntry[] }) {
   const categories = useDataStore((s) => s.categories);
   const toggleTodo = useDataStore((s) => s.toggleTodo);
   const reorderTodos = useDataStore((s) => s.reorderTodos);
@@ -246,34 +247,45 @@ export default function TodoListView({ todos, query, listGroupKey }: { todos: To
   }, [todos, filter, activeGroup, categories, exiting, collapsing]);
   groupsRef.current = groups;
 
-  // 搜索模式：扁平结果列表，忽略时间分桶与「已完成」专属视图
+  // 搜索模式：任务 + 自由计时记录合成一条时间轴统一倒序，不再分「计时记录 / 任务」两个板块
+  // （用户 11-29：分板块后时间看着乱，要求整体倒序）。
   if (query !== undefined) {
-    if (todos.length === 0) {
+    if (todos.length === 0 && entries.length === 0) {
       return (
         <EmptyState title="没有找到相关任务" desc="换个关键词试试，比如任务标题或清单名 🍵" />
       );
     }
-    // 按「卡片上显示的时间」倒序：已完成看打卡时间(effCompletedAt)、未完成看截止日，
-    // 都没时间才回退创建时间。最近完成/最近到期的排最上面（用户 11-29 要求）。
-    const searchTime = (t: Todo) =>
+    // 统一时间字段：任务已完成看打卡时间(effCompletedAt)、未完成看截止日、都没有看创建时间；
+    // 计时记录看开始时间。四类都在同一条轴上按时间倒序，谁新谁在上面。
+    const todoTime = (t: Todo) =>
       t.isCompleted
         ? effCompletedAt(t)
         : t.dueDate
           ? +new Date(t.dueDate)
           : +new Date(t.createdAt);
-    const searchedSorted = todos.slice().sort((a, b) => searchTime(b) - searchTime(a) || a.sortOrder - b.sortOrder);
+    type Row =
+      | { kind: 'todo'; time: number; tie: number; todo: Todo }
+      | { kind: 'entry'; time: number; tie: number; entry: TimeEntry };
+    const rows: Row[] = [
+      ...todos.map((todo) => ({ kind: 'todo' as const, time: todoTime(todo), tie: todo.sortOrder, todo })),
+      ...entries.map((entry) => ({ kind: 'entry' as const, time: +new Date(entry.start), tie: 0, entry })),
+    ].sort((a, b) => b.time - a.time || a.tie - b.tie);
     return (
       <div className="px-4 pb-40 pt-1">
         <div className="space-y-2.5">
-          {searchedSorted.map((t) => (
-            <TodoCard
-              key={t.id}
-              todo={t}
-              category={catMap.get(t.categoryId)}
-              showDate
-              query={query}
-            />
-          ))}
+          {rows.map((row) =>
+            row.kind === 'entry' ? (
+              <TimerSearchCard key={`e-${row.entry.id}`} entry={row.entry} query={query} />
+            ) : (
+              <TodoCard
+                key={row.todo.id}
+                todo={row.todo}
+                category={catMap.get(row.todo.categoryId)}
+                showDate
+                query={query}
+              />
+            ),
+          )}
         </div>
       </div>
     );

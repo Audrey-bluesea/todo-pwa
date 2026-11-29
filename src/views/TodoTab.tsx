@@ -7,7 +7,6 @@ import TodoListView from './TodoListView';
 import TodoBoardView from './TodoBoardView';
 import ViewSegment, { type GroupKey } from '../components/ViewSegment';
 import SearchBar from '../components/SearchBar';
-import TimerSearchCard from '../components/TimerSearchCard';
 import { IconMenu, IconSearch } from '../components/Icons';
 import { buildCatNameMap, searchTodos, searchTimeEntries } from '../lib/search';
 import { useTimerStore } from '../store/timerStore';
@@ -395,19 +394,7 @@ export default function TodoTab() {
       <div key={mountKey} className="flex min-h-0 min-w-0 flex-1 flex-col anim-fade">
         {searchActive ? (
           <div ref={scrollRef} onScroll={onScroll} className="scroll-y min-h-0 flex-1 pb-8">
-            {matchedEntries.length > 0 && (
-              <section className="px-3 pt-2">
-                <div className="px-1 pb-1.5 text-[12px] font-medium text-neutral-400">
-                  计时记录 · {matchedEntries.length}
-                </div>
-                <div className="flex flex-col gap-2">
-                  {matchedEntries.map((e) => (
-                    <TimerSearchCard key={e.id} entry={e} query={searchQuery} />
-                  ))}
-                </div>
-              </section>
-            )}
-            <TodoListView todos={searched} query={searchQuery} />
+            <TodoListView todos={searched} entries={matchedEntries} query={searchQuery} />
           </div>
         ) : effectiveView === 'list' ? (
           <div ref={scrollRef} onScroll={onScroll} className="scroll-y min-h-0 flex-1 pb-8">
