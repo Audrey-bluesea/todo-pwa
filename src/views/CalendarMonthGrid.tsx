@@ -148,7 +148,6 @@ function MonthPane({ date }: { date: Date }) {
                                   t.isCompleted ? 'line-through' : ''
                                 } text-neutral-800`}
                               >
-                                {isSub && <span className="mr-[1px]">子</span>}
                                 {t.title}
                               </span>
                             )}
@@ -168,7 +167,6 @@ function MonthPane({ date }: { date: Date }) {
                               t.isCompleted ? 'line-through' : ''
                             } text-neutral-700`}
                           >
-                            {isSub && <span className="mr-[1px]">子</span>}
                             {t.title}
                           </span>
                         </div>

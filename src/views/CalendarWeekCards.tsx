@@ -129,7 +129,6 @@ export default function CalendarWeekCards() {
                           t.isCompleted ? 'text-neutral-700 line-through' : 'font-medium text-neutral-700'
                         }`}
                       >
-                        {isSub && <span className="mr-0.5 text-[9px] text-primary-600">子</span>}
                         {t.title}
                       </span>
                       {timeLabel && (

@@ -125,6 +125,44 @@ export function completedStamp(d: Date): string {
   return `${datePart} ${fmtTime(d)}`;
 }
 
+/**
+ * 任务时间的自然语言摘要（编辑页主任务/子任务、待办 tab 子任务行共用）。
+ *
+ * ⚠️ 全天模式下 DateTimePicker 会把 endDate 写成「结束日的 00:00」，
+ * 它不是用户设的结束时刻：同日 00:00 必须忽略，否则「明天全天」会显示成
+ * 「明天 → 00:00」；跨日的 00:00 只用来表示跨了几天，也不显示时刻。
+ *
+ * - 全天单日：明天（withAllDay 时「明天 · 全天」）
+ * - 全天跨天：明天 → 周六
+ * - 定时同日：明天 14:00 / 明天 14:00–15:30
+ * - 定时跨天：明天 14:00 → 周六 09:00
+ * - 无 dueDate：''（调用方据此不渲染标签）
+ */
+export function formatTaskTime(
+  dueDate: Date | null,
+  endDate: Date | null,
+  opts: { withAllDay?: boolean } = {},
+): string {
+  if (!dueDate) return '';
+  const start = humanDate(dueDate);
+  const allDay = isAllDay(dueDate);
+  // 有意义的 endTime：要么跨天，要么同日且严格晚于开始时刻。
+  // 全天任务写下的 00:00 与定时任务的异常 00:00 都被挡在这里。
+  const hasValidEnd =
+    !!endDate &&
+    (!isSameDay(dueDate, endDate) || (!allDay && endDate.getTime() > dueDate.getTime()));
+
+  if (allDay) {
+    if (hasValidEnd) return `${start} → ${humanDate(endDate!)}`;
+    return opts.withAllDay ? `${start} · 全天` : start;
+  }
+
+  const startTime = fmtTime(dueDate);
+  if (!hasValidEnd) return `${start} ${startTime}`;
+  if (isSameDay(dueDate, endDate)) return `${start} ${startTime}–${fmtTime(endDate!)}`;
+  return `${start} ${startTime} → ${humanDate(endDate!)} ${fmtTime(endDate!)}`;
+}
+
 export function uid(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 }

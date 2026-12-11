@@ -299,7 +299,6 @@ export default function CalendarListView() {
                                 t.isCompleted ? 'text-neutral-400' : 'text-neutral-600'
                               }`}
                             >
-                              {isSub && <span className="mr-0.5 text-[11px] text-primary-500">子</span>}
                               {t.title}
                             </div>
                             {!t.description && <>{metaChip}{catBadge}</>}

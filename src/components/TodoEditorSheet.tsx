@@ -6,9 +6,8 @@ import type { SubTask } from '../types';
 import { scheduleReminder, cancelReminder } from '../lib/push';
 import {
   fmtTime,
-  fmtDateFriendly,
+  formatTaskTime,
   isAllDay,
-  isSameDay,
   startOfDay,
   MONTH_EN,
   WEEK_EN_SHORT,
@@ -780,47 +779,20 @@ export default function TodoEditorSheet() {
               </span>
             </button>
 
-            {/* 日期时间触发区 — Apple Calendar 风格结构化展示 */}
+            {/* 日期时间触发区 — 一行自然语言；点击整块仍打开 DateTimePicker。
+                全天任务不再显示「All day + Start + 空 End」三行，也不再冒出 00:00。 */}
             <button
               onClick={() => setShowDatePicker(true)}
-              className="flex min-w-0 flex-1 flex-col items-start gap-0.5 self-stretch py-1 text-left press"
+              className="flex min-w-0 flex-1 items-center self-stretch py-1 text-left press"
               style={{ minHeight: 40 }}
             >
               {dueDate ? (
-                <>
-                  {/* All day badge */}
-                  {isAllDay(dueDate) && (
-                    <span className="inline-block rounded-full bg-primary-100 px-2 py-0.5 text-[11px] font-medium text-primary-700">
-                      All day
-                    </span>
-                  )}
-                  {/* Start line */}
-                  <div className="flex items-center gap-2 text-[14.5px]">
-                    <span className="text-neutral-400 w-10 shrink-0">Start</span>
-                    <span className="text-primary-600 font-medium tabular-nums">{fmtDateFriendly(dueDate)}</span>
-                    {!isAllDay(dueDate) && (
-                      <span className="text-primary-600 font-medium tabular-nums">{fmtTime(dueDate)}</span>
-                    )}
-                  </div>
-                  {/* End line (only if endDate exists) */}
-                  {(endDate || (!isAllDay(dueDate))) && (
-                    <div className="flex items-center gap-2 text-[14.5px]">
-                      <span className="text-neutral-400 w-10 shrink-0">End</span>
-                      {endDate ? (
-                        <>
-                          <span className="font-medium tabular-nums" style={{ color: isSameDay(dueDate, endDate) ? '#639922' : '#639922' }}>
-                            {isSameDay(dueDate, endDate) ? '' : fmtDateFriendly(endDate)}
-                          </span>
-                          {!isAllDay(endDate) && (
-                            <span className="font-medium tabular-nums text-primary-600">{fmtTime(endDate)}</span>
-                          )}
-                        </>
-                      ) : (
-                        <span className="text-neutral-300 text-[13px]">Add end time</span>
-                      )}
-                    </div>
-                  )}
-                </>
+                <span
+                  data-role="task-time"
+                  className="text-[15px] font-medium tabular-nums text-primary-600"
+                >
+                  {formatTaskTime(dueDate, endDate, { withAllDay: true })}
+                </span>
               ) : (
                 <span className="text-[15px] text-neutral-300 leading-relaxed">Select date &amp; time</span>
               )}
@@ -1058,9 +1030,8 @@ export default function TodoEditorSheet() {
                     </div>
                     {s.dueDate && (
                       <div className="ml-[52px] mr-[76px] mt-1 flex items-center gap-1.5 text-[11.5px] text-primary-600">
-                        <button onClick={() => setSubPickerId(s.id)} className="press tabular-nums">
-                          {isAllDay(s.dueDate) ? fmtDateFriendly(s.dueDate) : `${fmtDateFriendly(s.dueDate)} ${fmtTime(s.dueDate)}`}
-                          {s.endDate && ` → ${isSameDay(s.dueDate, s.endDate) ? fmtTime(s.endDate) : fmtDateFriendly(s.endDate) + ' ' + fmtTime(s.endDate)}`}
+                        <button onClick={() => setSubPickerId(s.id)} data-role="subtask-time" className="press tabular-nums">
+                          {formatTaskTime(s.dueDate, s.endDate ?? null)}
                         </button>
                         <button
                           onClick={() => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, dueDate: null, endDate: null } : x)))}

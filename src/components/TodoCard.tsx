@@ -3,7 +3,7 @@ import type { Category, Todo } from '../types';
 import { useDataStore } from '../store/dataStore';
 import { useUIStore } from '../store/uiStore';
 import { useTimerStore } from '../store/timerStore';
-import { completedStamp, fmtTime, humanDate, isAllDay, isSameDay } from '../lib/date';
+import { completedStamp, fmtTime, formatTaskTime, humanDate, isAllDay, isSameDay } from '../lib/date';
 import { useAxisLock } from '../lib/useAxisLock';
 import { IconChevronDown, IconTimer, IconTrash } from './Icons';
 import Highlight from './Highlight';
@@ -426,6 +426,15 @@ export default function TodoCard({ todo, category, showDate, hideCategory, query
                       >
                         {s.content}
                       </button>
+                    )}
+                    {/* 设了时间的子任务：同一行行尾标出自然语言时间，不用点进编辑页 */}
+                    {s.dueDate && (
+                      <span
+                        data-role="subtask-time"
+                        className="shrink-0 whitespace-nowrap text-[10.5px] leading-none tabular-nums text-neutral-400"
+                      >
+                        {formatTaskTime(s.dueDate, s.endDate ?? null)}
+                      </span>
                     )}
                   </div>
                 ))}

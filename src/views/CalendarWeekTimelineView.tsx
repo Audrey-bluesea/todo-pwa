@@ -349,7 +349,6 @@ function DayColumn({
                         t.isCompleted ? 'text-neutral-700 line-through' : 'text-neutral-600'
                       }`}
                     >
-                      {isSub && <span className="mr-0.5 text-[9px] text-primary-500">子</span>}
                       {running.some((r) => r.todoId === t.id) && (
                         <span className="mr-1 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-red-500 align-middle" />
                       )}
@@ -365,7 +364,6 @@ function DayColumn({
                       evtH < 16 ? 'text-[9px]' : 'text-[10px]'
                     } ${t.isCompleted ? 'text-neutral-700 line-through' : 'text-neutral-600'}`}
                   >
-                    {isSub && evtH >= TEXT_MIN_H && <span className="mr-0.5 text-[9px] text-primary-500">子</span>}
                     {running.some((r) => r.todoId === t.id) && (
                       <span className="mr-1 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-red-500 align-middle" />
                     )}

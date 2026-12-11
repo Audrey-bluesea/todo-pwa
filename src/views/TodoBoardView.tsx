@@ -3,7 +3,7 @@ import { useDataStore } from '../store/dataStore';
 import { useUIStore } from '../store/uiStore';
 import { useTimerStore } from '../store/timerStore';
 import type { Todo, DrawerFilter, BoardMode, Category } from '../types';
-import { addDays, completedStamp, dayDiff, fmtTime, humanDate, isAllDay, isSameDay, startOfDay } from '../lib/date';
+import { addDays, completedStamp, dayDiff, fmtTime, formatTaskTime, humanDate, isAllDay, isSameDay, startOfDay } from '../lib/date';
 import { effCompletedAt, splitForSort } from '../lib/sort';
 import { scrollMemory } from '../lib/scrollMemory';
 import EmptyState from '../components/EmptyState';
@@ -1182,6 +1182,15 @@ function BoardCard({
                       >
                         {s.content}
                       </button>
+                    )}
+                    {/* 设了时间的子任务：同一行行尾标出自然语言时间，不用点进编辑页 */}
+                    {s.dueDate && (
+                      <span
+                        data-role="subtask-time"
+                        className="shrink-0 whitespace-nowrap text-[10.5px] leading-none tabular-nums text-neutral-400"
+                      >
+                        {formatTaskTime(s.dueDate, s.endDate ?? null)}
+                      </span>
                     )}
                   </div>
                 ))}

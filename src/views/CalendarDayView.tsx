@@ -234,7 +234,6 @@ function DayPane({ date }: { date: Date }) {
                         t.isCompleted ? 'line-through text-neutral-700' : 'text-neutral-700'
                       }`}
                     >
-                      {(t as any).isSubTask && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                       {t.title}
                     </span>
                     <span className="shrink-0 text-[11px] font-semibold tabular-nums text-neutral-500">
@@ -259,7 +258,6 @@ function DayPane({ date }: { date: Date }) {
                           t.isCompleted ? 'line-through text-neutral-700' : 'text-neutral-700'
                         }`}
                       >
-                        {(t as any).isSubTask && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                         {t.title}
                       </span>
                     </button>
@@ -364,7 +362,6 @@ function DayPane({ date }: { date: Date }) {
                           {running.some((r) => r.todoId === t.id) && (
                             <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                           )}
-                          {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                           {t.title}
                         </div>
                         <div className="truncate text-[10.5px] text-primary-500">
@@ -381,7 +378,6 @@ function DayPane({ date }: { date: Date }) {
                           {running.some((r) => r.todoId === t.id) && (
                             <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                           )}
-                          {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                           {t.title}
                         </span>
                         <span className="shrink-0 text-primary-500">
@@ -399,7 +395,6 @@ function DayPane({ date }: { date: Date }) {
                         {running.some((r) => r.todoId === t.id) && (
                           <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                         )}
-                        {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                         {t.title}
                       </div>
                     )}
