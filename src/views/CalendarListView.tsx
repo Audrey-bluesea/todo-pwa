@@ -214,7 +214,9 @@ export default function CalendarListView() {
                 const hasTime = t.dueDate && !allDay;
                 const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
                 const dur = durationHours(t.dueDate, t.endDate);
-                const rowH = allDay ? 72 : Math.min(120, Math.max(44, Math.round(48 + (dur > 0 ? dur * 5 : 0))));
+                // 行高统一 48px 起、内容多自然撑高（卡片与时间标签都是 minHeight）。
+                // 全天任务不按时长加高：跨天 dur = 24×天数，套统一公式会顶到 120px 上限。
+                const rowH = allDay ? 48 : Math.min(120, Math.max(44, Math.round(48 + (dur > 0 ? dur * 5 : 0))));
 
                 // 时长/跨天标签（原来独占一行，现并入最后一行信息，避免为分类名再起一行）
                 let metaLabel = '';
