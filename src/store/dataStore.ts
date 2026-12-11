@@ -80,6 +80,7 @@ interface DataState {
   updateTodo: (id: string, patch: Partial<Omit<Todo, 'id'>>) => Promise<void>;
   toggleTodo: (id: string) => Promise<void>;
   toggleSubTask: (todoId: string, subId: string) => Promise<void>;
+  updateSubTaskTime: (todoId: string, subId: string, dueDate: Date | null, endDate: Date | null) => Promise<void>;
   updateSubTaskContent: (todoId: string, subId: string, content: string) => Promise<void>;
   removeTodo: (id: string) => Promise<void>;
   reorderTodos: (updates: { id: string; sortOrder: number; categoryId?: string }[]) => Promise<void>;
@@ -349,6 +350,18 @@ export const useDataStore = create<DataState>((set, get) => ({
     if (!cur) return;
     const subTasks = (cur.subTasks ?? []).map((s) =>
       s.id === subId ? { ...s, isCompleted: !s.isCompleted } : s,
+    );
+    const next: Todo = { ...cur, subTasks };
+    await db.putTodo(next);
+    set((s) => ({ todos: s.todos.map((t) => (t.id === todoId ? next : t)) }));
+  },
+
+  /** 设置/清除子任务时间（两端都传 null 即清除） */
+  async updateSubTaskTime(todoId, subId, dueDate, endDate) {
+    const cur = get().todos.find((t) => t.id === todoId);
+    if (!cur) return;
+    const subTasks = (cur.subTasks ?? []).map((s) =>
+      s.id === subId ? { ...s, dueDate, endDate } : s,
     );
     const next: Todo = { ...cur, subTasks };
     await db.putTodo(next);

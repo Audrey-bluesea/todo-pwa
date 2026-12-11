@@ -232,7 +232,7 @@ function DayColumn({
   running: any[];
   catMap: Map<string, any>;
   now: Date;
-  openEditor: (opts: { todoId?: string; date?: Date | null }) => void;
+  openEditor: (opts: { todoId?: string; date?: Date | null; focusSubId?: string }) => void;
   setEditingTimeEntry: (id: string | null) => void;
 }) {
   const dayStart = startOfDay(date);
@@ -316,7 +316,8 @@ function DayColumn({
     <div className="relative min-w-0 border-l border-primary-100 first:border-l-0">
       {/* 定时任务块 */}
       {timedSegs.map((seg) => {
-        const t = seg.todo;
+        const t = seg.todo as any;
+        const isSub = !!t.isSubTask;
         const title = stripEmoji(t.title);
         const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
         const { top, h: evtH } = pos(seg.segStart, seg.segEnd);
@@ -329,14 +330,14 @@ function DayColumn({
         return (
           <button
             key={t.id}
-            onClick={() => openEditor({ todoId: t.id })}
+            onClick={() => openEditor({ todoId: isSub ? t.parentId : t.id, focusSubId: isSub ? t.subTaskId : undefined })}
             className="day-event absolute mx-[1px] flex items-start overflow-hidden rounded-[4px] px-1 py-0 text-left shadow-card-soft bg-white"
             style={{
               top,
               left: leftPct,
               width: widthPct,
               height: evtH,
-              borderLeft: `3px solid ${color}`,
+              borderLeft: isSub ? `3px dashed ${color}` : `3px solid ${color}`,
             }}
           >
             {evtH >= TEXT_MIN_H && (
@@ -348,6 +349,7 @@ function DayColumn({
                         t.isCompleted ? 'text-neutral-700 line-through' : 'text-neutral-600'
                       }`}
                     >
+                      {isSub && <span className="mr-0.5 text-[9px] text-primary-500">子</span>}
                       {running.some((r) => r.todoId === t.id) && (
                         <span className="mr-1 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-red-500 align-middle" />
                       )}
@@ -363,6 +365,7 @@ function DayColumn({
                       evtH < 16 ? 'text-[9px]' : 'text-[10px]'
                     } ${t.isCompleted ? 'text-neutral-700 line-through' : 'text-neutral-600'}`}
                   >
+                    {isSub && evtH >= TEXT_MIN_H && <span className="mr-0.5 text-[9px] text-primary-500">子</span>}
                     {running.some((r) => r.todoId === t.id) && (
                       <span className="mr-1 inline-block h-[5px] w-[5px] animate-pulse rounded-full bg-red-500 align-middle" />
                     )}

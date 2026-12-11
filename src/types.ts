@@ -13,6 +13,9 @@ export interface SubTask {
   id: string;
   content: string;
   isCompleted: boolean;
+  /** 子任务自己的时间；null 表示不设时间（不进日历）。约定同 Todo：00:00 为全天 */
+  dueDate?: Date | null;
+  endDate?: Date | null;
 }
 
 /** 计时记录：一次开始→结束的时间段，可关联任务也可纯自由计时 */

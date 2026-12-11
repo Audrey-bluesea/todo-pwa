@@ -209,7 +209,9 @@ export default function CalendarListView() {
             />
 
             <div className="space-y-3">
-              {dayItems.map((t) => {
+              {dayItems.map((t0) => {
+                const t = t0 as any;
+                const isSub = !!t.isSubTask;
                 const allDay = isAllDay(t.dueDate);
                 const hasTime = t.dueDate && !allDay;
                 const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
@@ -255,16 +257,16 @@ export default function CalendarListView() {
 
                     <div className="flex items-center justify-center" style={{ width: 9, height: 9 }}>
                       <div
-                        className="h-[9px] w-[9px] rounded-full border-2"
+                        className={`h-[9px] w-[9px] rounded-full border-2 ${isSub ? 'border-dashed' : ''}`}
                         style={{
                           borderColor: color,
-                          backgroundColor: '#fff',
+                          backgroundColor: isSub ? color : '#fff',
                         }}
                       />
                     </div>
 
                     <button
-                      onClick={() => openEditor({ todoId: t.id })}
+                      onClick={() => openEditor({ todoId: isSub ? t.parentId : t.id, focusSubId: isSub ? t.subTaskId : undefined })}
                       className="min-w-0 flex-1 rounded-2xl bg-white px-3.5 py-2.5 text-left shadow-card-soft press active:bg-primary-50"
                       style={{ minHeight: rowH }}
                     >
@@ -277,7 +279,8 @@ export default function CalendarListView() {
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();
-                            useDataStore.getState().toggleTodo(t.id);
+                            if (isSub) void useDataStore.getState().toggleSubTask(t.parentId, t.subTaskId);
+                            else void useDataStore.getState().toggleTodo(t.id);
                           }}
                         >
                           {t.isCompleted && (
@@ -296,6 +299,7 @@ export default function CalendarListView() {
                                 t.isCompleted ? 'text-neutral-400' : 'text-neutral-600'
                               }`}
                             >
+                              {isSub && <span className="mr-0.5 text-[11px] text-primary-500">子</span>}
                               {t.title}
                             </div>
                             {!t.description && <>{metaChip}{catBadge}</>}

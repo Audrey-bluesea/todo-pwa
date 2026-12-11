@@ -150,6 +150,8 @@ interface UIState {
   selectedDate: Date;
   editorOpen: boolean;
   editingTodoId: string | null;
+  /** 打开编辑器时定位到某条子任务（从日历子任务条目点进来时设置） */
+  editorFocusSubId: string | null;
   /** 新建时的默认日期（从日历某天点「+」进入） */
   presetDate: Date | null;
   /** 新建时的默认分类（从某分类下点「添加」进入） */
@@ -193,7 +195,7 @@ interface UIState {
   clearTagFilter: () => void;
   setViewDate: (d: Date) => void;
   setSelectedDate: (d: Date) => void;
-  openEditor: (opts?: { todoId?: string; date?: Date | null; categoryId?: string; sectionId?: string | null }) => void;
+  openEditor: (opts?: { todoId?: string; date?: Date | null; categoryId?: string; sectionId?: string | null; focusSubId?: string }) => void;
   closeEditor: () => void;
   showToast: (msg: string, opts?: { actionLabel?: string; onAction?: () => void; duration?: number }) => void;
   setTimerSheetOpen: (b: boolean) => void;
@@ -224,6 +226,7 @@ export const useUIStore = create<UIState>((set) => ({
   selectedDate: startOfDay(new Date()),
   editorOpen: false,
   editingTodoId: null,
+  editorFocusSubId: null,
   presetDate: null,
   presetCategoryId: null,
   presetSectionId: null,
@@ -270,11 +273,12 @@ export const useUIStore = create<UIState>((set) => ({
     set({
       editorOpen: true,
       editingTodoId: opts?.todoId ?? null,
+      editorFocusSubId: opts?.focusSubId ?? null,
       presetDate: opts?.date ?? null,
       presetCategoryId: opts?.categoryId ?? null,
       presetSectionId: opts?.sectionId ?? null,
     }),
-  closeEditor: () => set({ editorOpen: false, editingTodoId: null, presetDate: null, presetCategoryId: null, presetSectionId: null }),
+  closeEditor: () => set({ editorOpen: false, editingTodoId: null, editorFocusSubId: null, presetDate: null, presetCategoryId: null, presetSectionId: null }),
   showToast: (msg, opts) => {
     set({ toast: msg, toastAction: opts?.onAction ? { label: opts.actionLabel ?? '撤销', onAction: opts.onAction } : null });
     if (toastTimer) clearTimeout(toastTimer);

@@ -370,6 +370,7 @@ function DateTimePicker({
 export default function TodoEditorSheet() {
   const open = useUIStore((s) => s.editorOpen);
   const editingId = useUIStore((s) => s.editingTodoId);
+  const focusSubId = useUIStore((s) => s.editorFocusSubId);
   const presetDate = useUIStore((s) => s.presetDate);
   const presetCategoryId = useUIStore((s) => s.presetCategoryId);
   const presetSectionId = useUIStore((s) => s.presetSectionId);
@@ -405,6 +406,8 @@ export default function TodoEditorSheet() {
   const [showCatPicker, setShowCatPicker] = useState(false);
   const [showSecPicker, setShowSecPicker] = useState(false);
   const [showDatePicker, setShowDatePicker] = useState(false);
+  /** 非 null = 正在给这条子任务设时间（复用同一个 DateTimePicker） */
+  const [subPickerId, setSubPickerId] = useState<string | null>(null);
   const [closing, setClosing] = useState(false);
   const sheetRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
@@ -420,6 +423,7 @@ export default function TodoEditorSheet() {
     setShowCatPicker(false);
     setShowSecPicker(false);
     setShowDatePicker(false);
+    setSubPickerId(null);
     if (editing) {
       setCategoryId(editing.categoryId);
       setSectionId(editing.sectionId ?? null);
@@ -429,7 +433,8 @@ export default function TodoEditorSheet() {
       setDueDate(editing.dueDate ? new Date(editing.dueDate) : null);
       setEndDate(editing.endDate ? new Date(editing.endDate) : null);
       setSubTasks(editing.subTasks);
-      setSubOpen(editing.subTasks.length > 0);
+      // 从日历子任务条目点进来 ⇒ 自动展开子任务区，让这条可见
+      setSubOpen(focusSubId ? true : editing.subTasks.length > 0);
       setReminderEnabled(editing.reminder?.enabled ?? false);
       setReminderLead(editing.reminder?.leadMin ?? 10);
       setTags(editing.tags ? [...editing.tags] : []);
@@ -1006,44 +1011,68 @@ export default function TodoEditorSheet() {
             {subOpen && (
               <div className="mt-2 space-y-2 anim-pop">
                 {subTasks.map((s, i) => (
-                  <div key={s.id} className="flex items-center gap-2">
-                    <button onClick={() => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, isCompleted: !x.isCompleted } : x)))}
-                      className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="切换子任务"
-                    >
-                      <span className={`flex h-[15px] w-[15px] items-center justify-center rounded-[2px] border-[1.4px] ${
-                        s.isCompleted ? 'border-primary-500 bg-primary-500' : 'border-primary-300 bg-white'
-                      }`}>
-                        {s.isCompleted && (
-                          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
-                        )}
-                      </span>
-                    </button>
-                    <input value={s.content} autoFocus={i === subTasks.length - 1 && !s.content}
-                      onChange={(e) => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, content: e.target.value } : x)))}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault();
-                          if (s.content.trim()) {
-                            setSubTasks((list) => [
-                              ...list,
-                              { id: Math.random().toString(36).slice(2), content: '', isCompleted: false },
-                            ]);
+                  <div key={s.id} className="rounded-xl">
+                    <div className="flex items-center gap-2">
+                      <button onClick={() => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, isCompleted: !x.isCompleted } : x)))}
+                        className="flex h-11 w-11 shrink-0 items-center justify-center" aria-label="切换子任务"
+                      >
+                        <span className={`flex h-[15px] w-[15px] items-center justify-center rounded-[2px] border-[1.4px] ${
+                          s.isCompleted ? 'border-primary-500 bg-primary-500' : 'border-primary-300 bg-white'
+                        }`}>
+                          {s.isCompleted && (
+                            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3.2" strokeLinecap="round" strokeLinejoin="round"><path d="M5 12.5l4.5 4.5L19 7" /></svg>
+                          )}
+                        </span>
+                      </button>
+                      <input value={s.content} autoFocus={i === subTasks.length - 1 && !s.content}
+                        onChange={(e) => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, content: e.target.value } : x)))}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter') {
+                            e.preventDefault();
+                            if (s.content.trim()) {
+                              setSubTasks((list) => [
+                                ...list,
+                                { id: Math.random().toString(36).slice(2), content: '', isCompleted: false, dueDate: null, endDate: null },
+                              ]);
+                            }
                           }
-                        }
-                      }}
-                      placeholder="子任务内容"
-                      className={`min-w-0 flex-1 rounded-xl border border-primary-200 bg-white px-3 py-2 text-[14px] outline-none placeholder:text-neutral-400 focus:border-primary-400 ${
-                        s.isCompleted ? 'text-neutral-400' : 'text-neutral-600'
-                      }`}
-                    />
-                    <button onClick={() => setSubTasks((list) => list.filter((x) => x.id !== s.id))}
-                      className="flex h-11 w-9 shrink-0 items-center justify-center text-neutral-300 active:text-primary-600" aria-label="移除子任务"
-                    >
-                      <IconClose size={16} />
-                    </button>
+                        }}
+                        placeholder="子任务内容"
+                        className={`min-w-0 flex-1 rounded-xl border border-primary-200 bg-white px-3 py-2 text-[14px] outline-none placeholder:text-neutral-400 focus:border-primary-400 ${
+                          s.isCompleted ? 'text-neutral-400' : 'text-neutral-600'
+                        }`}
+                      />
+                      {/* 子任务时间入口：复用 DateTimePicker */}
+                      <button
+                        onClick={() => setSubPickerId(s.id)}
+                        className={`flex h-11 w-8 shrink-0 items-center justify-center ${s.dueDate ? 'text-primary-600' : 'text-neutral-300 active:text-primary-600'}`}
+                        aria-label="设置子任务时间"
+                      >
+                        <IconClock size={17} />
+                      </button>
+                      <button onClick={() => setSubTasks((list) => list.filter((x) => x.id !== s.id))}
+                        className="flex h-11 w-9 shrink-0 items-center justify-center text-neutral-300 active:text-primary-600" aria-label="移除子任务"
+                      >
+                        <IconClose size={16} />
+                      </button>
+                    </div>
+                    {s.dueDate && (
+                      <div className="ml-[52px] mr-[76px] mt-1 flex items-center gap-1.5 text-[11.5px] text-primary-600">
+                        <button onClick={() => setSubPickerId(s.id)} className="press tabular-nums">
+                          {isAllDay(s.dueDate) ? fmtDateFriendly(s.dueDate) : `${fmtDateFriendly(s.dueDate)} ${fmtTime(s.dueDate)}`}
+                          {s.endDate && ` → ${isSameDay(s.dueDate, s.endDate) ? fmtTime(s.endDate) : fmtDateFriendly(s.endDate) + ' ' + fmtTime(s.endDate)}`}
+                        </button>
+                        <button
+                          onClick={() => setSubTasks((list) => list.map((x) => (x.id === s.id ? { ...x, dueDate: null, endDate: null } : x)))}
+                          className="press text-neutral-400"
+                        >
+                          清除
+                        </button>
+                      </div>
+                    )}
                   </div>
                 ))}
-                <button onClick={() => setSubTasks((list) => [...list, { id: Math.random().toString(36).slice(2), content: '', isCompleted: false }])}
+                <button onClick={() => setSubTasks((list) => [...list, { id: Math.random().toString(36).slice(2), content: '', isCompleted: false, dueDate: null, endDate: null }])}
                   className="flex w-full items-center justify-center gap-1.5 rounded-xl border border-dashed border-primary-300 py-2.5 text-[14px] text-primary-600 press active:bg-primary-50"
                 >
                   <IconPlus size={15} /> 添加子任务
@@ -1064,15 +1093,20 @@ export default function TodoEditorSheet() {
         </div>
       </div>
 
-      {/* DateTimePicker 弹窗 */}
+      {/* DateTimePicker 弹窗：任务和子任务共用，按 subPickerId 决定写入目标 */}
       <DateTimePicker
-        open={showDatePicker}
-        initialDueDate={dueDate}
-        initialEndDate={endDate}
-        onClose={() => setShowDatePicker(false)}
+        open={showDatePicker || subPickerId !== null}
+        initialDueDate={subPickerId ? subTasks.find((s) => s.id === subPickerId)?.dueDate ?? null : dueDate}
+        initialEndDate={subPickerId ? subTasks.find((s) => s.id === subPickerId)?.endDate ?? null : endDate}
+        onClose={() => { setShowDatePicker(false); setSubPickerId(null); }}
         onDone={(d, e) => {
-          setDueDate(d);
-          setEndDate(e);
+          if (subPickerId) {
+            setSubTasks((list) => list.map((s) => (s.id === subPickerId ? { ...s, dueDate: d, endDate: e } : s)));
+            setSubPickerId(null);
+          } else {
+            setDueDate(d);
+            setEndDate(e);
+          }
           setShowDatePicker(false);
         }}
       />

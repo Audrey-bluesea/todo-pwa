@@ -2,13 +2,49 @@ import type { Category, Todo } from '../types';
 import { dateKey, isAllDay } from './date';
 
 /**
- * 按日期分组任务。
+ * 日历条目 = 任务本身 + 由「有时间的子任务」展开出的虚拟条目。
+ * 继承 Todo 的全部字段，视图层几乎不用改取数逻辑；额外三个标记用于区分渲染。
+ */
+export interface CalendarEntry extends Todo {
+  isSubTask?: boolean;
+  parentId?: string;
+  subTaskId?: string;
+}
+
+/** 把任务列表展开成日历条目：父任务原样 + 每条有 dueDate 的子任务各成一条 */
+export function expandCalendarEntries(todos: Todo[]): CalendarEntry[] {
+  const out: CalendarEntry[] = [];
+  for (const t of todos) {
+    out.push(t);
+    for (const s of t.subTasks ?? []) {
+      if (!s.dueDate) continue;
+      out.push({
+        ...t,
+        id: `sub-${t.id}-${s.id}`,
+        title: s.content || '未命名子任务',
+        description: '',
+        tags: [],
+        subTasks: [],
+        dueDate: s.dueDate,
+        endDate: s.endDate ?? null,
+        isCompleted: !!s.isCompleted,
+        isSubTask: true,
+        parentId: t.id,
+        subTaskId: s.id,
+      });
+    }
+  }
+  return out;
+}
+
+/**
+ * 按日期分组任务（含子任务展开条目）。
  * 跨天任务（endDate 在不同日期）会同时出现在起始日和结束日的桶中，
  * 以便日/周视图在两天都能渲染对应的色块段。
  */
-export function groupByDate(todos: Todo[]): Map<string, Todo[]> {
-  const map = new Map<string, Todo[]>();
-  for (const t of todos) {
+export function groupByDate(todos: Todo[]): Map<string, CalendarEntry[]> {
+  const map = new Map<string, CalendarEntry[]>();
+  for (const t of expandCalendarEntries(todos)) {
     if (!t.dueDate) continue;
     // 始终放入开始日期
     const startK = dateKey(t.dueDate);
@@ -32,7 +68,7 @@ export function groupByDate(todos: Todo[]): Map<string, Todo[]> {
   return map;
 }
 
-function push(map: Map<string, Todo[]>, k: string, t: Todo): void {
+function push(map: Map<string, CalendarEntry[]>, k: string, t: CalendarEntry): void {
   const arr = map.get(k);
   if (arr) arr.push(t);
   else map.set(k, [t]);
@@ -48,10 +84,10 @@ export function catColor(cat: Category | undefined): string {
  * - 跨天任务（endDate 在不同日期）在 dueDate~endDate 区间内每一天都命中。
  * 用于周/月视图，使跨天任务在持续期内的每一天都出现，而非只在起始日显示一次。
  */
-export function activeTodosOn(todos: Todo[], day: Date): Todo[] {
+export function activeTodosOn(todos: Todo[], day: Date): CalendarEntry[] {
   const dk = dateKey(day);
-  const out: Todo[] = [];
-  for (const t of todos) {
+  const out: CalendarEntry[] = [];
+  for (const t of expandCalendarEntries(todos)) {
     if (!t.dueDate) continue;
     const startK = dateKey(t.dueDate);
     const endK = t.endDate ? dateKey(t.endDate) : startK;

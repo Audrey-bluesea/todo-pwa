@@ -87,7 +87,9 @@ export default function CalendarWeekCards() {
                   新建入口统一走 FAB：点击本格子会把 selectedDate 设为这一天，
                   FAB 在日历 tab 下即以 selectedDate 作为默认日期。 */}
               <div className="min-h-0 flex-1 space-y-1">
-                {shown.map((t) => {
+                {shown.map((t0) => {
+                  const t = t0 as any;
+                  const isSub = !!t.isSubTask;
                   const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
                   const hasEnd = !!t.endDate && !isAllDay(t.endDate);
                   const isStart = isSameDay(d, t.dueDate!);
@@ -117,16 +119,17 @@ export default function CalendarWeekCards() {
                       key={t.id}
                       onClick={(e) => {
                         e.stopPropagation();
-                        openEditor({ todoId: t.id });
+                        openEditor({ todoId: isSub ? t.parentId : t.id, focusSubId: isSub ? t.subTaskId : undefined });
                       }}
-                      className="flex w-full items-center rounded-md px-1.5 py-[3px] text-left"
-                      style={{ backgroundColor: color + '30' }}
+                      className={`flex w-full items-center rounded-md px-1.5 py-[3px] text-left ${isSub ? 'border border-dashed' : ''}`}
+                      style={{ backgroundColor: color + '30', borderColor: isSub ? color : 'transparent' }}
                     >
                       <span
                         className={`min-w-0 flex-1 truncate text-[10.5px] leading-tight ${
                           t.isCompleted ? 'text-neutral-700 line-through' : 'font-medium text-neutral-700'
                         }`}
                       >
+                        {isSub && <span className="mr-0.5 text-[9px] text-primary-600">子</span>}
                         {t.title}
                       </span>
                       {timeLabel && (

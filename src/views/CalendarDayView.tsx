@@ -222,9 +222,9 @@ function DayPane({ date }: { date: Date }) {
                 return (
                   <button
                     key={t.id}
-                    onClick={() => openEditor({ todoId: t.id })}
+                    onClick={() => openEditor({ todoId: (t as any).isSubTask ? (t as any).parentId : t.id, focusSubId: (t as any).isSubTask ? (t as any).subTaskId : undefined })}
                     className="flex w-full items-center gap-2 rounded-[4px] bg-white px-2.5 text-left press"
-                    style={{ height: ALLDAY_BAR_H, borderLeft: `3px solid ${color}` }}
+                    style={{ height: ALLDAY_BAR_H, borderLeft: (t as any).isSubTask ? `3px dashed ${color}` : `3px solid ${color}` }}
                   >
                     <span className="shrink-0 text-[11px] font-semibold tabular-nums text-neutral-500">
                       {sd.getMonth() + 1}/{sd.getDate()}
@@ -234,6 +234,7 @@ function DayPane({ date }: { date: Date }) {
                         t.isCompleted ? 'line-through text-neutral-700' : 'text-neutral-700'
                       }`}
                     >
+                      {(t as any).isSubTask && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                       {t.title}
                     </span>
                     <span className="shrink-0 text-[11px] font-semibold tabular-nums text-neutral-500">
@@ -249,15 +250,16 @@ function DayPane({ date }: { date: Date }) {
                   return (
                     <button
                       key={t.id}
-                      onClick={() => openEditor({ todoId: t.id })}
+                      onClick={() => openEditor({ todoId: (t as any).isSubTask ? (t as any).parentId : t.id, focusSubId: (t as any).isSubTask ? (t as any).subTaskId : undefined })}
                       className="flex w-full items-center gap-2 rounded-[4px] bg-white px-2.5 text-left press"
-                      style={{ height: ALLDAY_BAR_H, borderLeft: `3px solid ${color}` }}
+                      style={{ height: ALLDAY_BAR_H, borderLeft: (t as any).isSubTask ? `3px dashed ${color}` : `3px solid ${color}` }}
                     >
                       <span
                         className={`min-w-0 flex-1 truncate text-[13px] font-medium ${
                           t.isCompleted ? 'line-through text-neutral-700' : 'text-neutral-700'
                         }`}
                       >
+                        {(t as any).isSubTask && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                         {t.title}
                       </span>
                     </button>
@@ -297,7 +299,9 @@ function DayPane({ date }: { date: Date }) {
           </div>
 
           <div className="absolute inset-y-0" style={{ left: GUTTER, right: LANE_RIGHT }}>
-            {timed.map((t) => {
+            {timed.map((t0) => {
+              const t = t0 as any;
+              const isSub = !!t.isSubTask;
               const d = t.dueDate as Date;
               const end = t.endDate as Date | undefined;
               const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
@@ -337,7 +341,7 @@ function DayPane({ date }: { date: Date }) {
               return (
                 <button
                   key={t.id}
-                  onClick={() => openEditor({ todoId: t.id })}
+                  onClick={() => openEditor({ todoId: isSub ? t.parentId : t.id, focusSubId: isSub ? t.subTaskId : undefined })}
                   className={`day-event absolute overflow-hidden rounded-[4px] px-2 py-1 shadow-card-soft text-left ${
                     evtH < 32 ? 'items-center' : 'items-start'
                   } flex bg-white`}
@@ -346,7 +350,7 @@ function DayPane({ date }: { date: Date }) {
                     left: leftPct,
                     width: widthPct,
                     height: evtH,
-                    borderLeft: `3px solid ${color}`,
+                    borderLeft: isSub ? `3px dashed ${color}` : `3px solid ${color}`,
                   }}
                 >
                   <div className="min-w-0 flex-1">
@@ -360,6 +364,7 @@ function DayPane({ date }: { date: Date }) {
                           {running.some((r) => r.todoId === t.id) && (
                             <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                           )}
+                          {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                           {t.title}
                         </div>
                         <div className="truncate text-[10.5px] text-primary-500">
@@ -376,6 +381,7 @@ function DayPane({ date }: { date: Date }) {
                           {running.some((r) => r.todoId === t.id) && (
                             <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                           )}
+                          {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                           {t.title}
                         </span>
                         <span className="shrink-0 text-primary-500">
@@ -393,6 +399,7 @@ function DayPane({ date }: { date: Date }) {
                         {running.some((r) => r.todoId === t.id) && (
                           <span className="mr-1 inline-block h-[6px] w-[6px] animate-pulse rounded-full bg-red-500 align-middle" />
                         )}
+                        {isSub && <span className="mr-0.5 text-[10px] text-primary-500">子</span>}
                         {t.title}
                       </div>
                     )}

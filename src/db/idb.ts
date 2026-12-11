@@ -186,7 +186,15 @@ function reviveTodo(t: Todo): Todo {
     // 历史数据兜底：老版本写入的 todo 可能缺 subTasks 字段，
     // 若不解默认为空数组，列表视图 TodoCard 渲染时会因
     // `todo.subTasks.filter` 抛 TypeError 把整棵 React 树冲成白屏。
-    subTasks: Array.isArray(t.subTasks) ? t.subTasks : [],
+    // 子任务时间：老数据没这两个字段 ⇒ null；有则把 IDB 里的字符串 revive 成 Date，
+    // 否则日历展开时会把字符串当 Date 用（getHours 报错）。
+    subTasks: Array.isArray(t.subTasks)
+      ? t.subTasks.map((s) => ({
+          ...s,
+          dueDate: s.dueDate ? new Date(s.dueDate) : null,
+          endDate: s.endDate ? new Date(s.endDate) : null,
+        }))
+      : [],
     dueDate: t.dueDate ? new Date(t.dueDate) : null,
     endDate: t.endDate ? new Date(t.endDate) : null,
     createdAt: new Date(t.createdAt),

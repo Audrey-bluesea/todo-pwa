@@ -124,7 +124,9 @@ function MonthPane({ date }: { date: Date }) {
                   </div>
 
                   <div className="min-w-0 flex-1 space-y-[1px]">
-                    {shown.map((t) => {
+                    {shown.map((t0) => {
+                      const t = t0 as any;
+                      const isSub = !!t.isSubTask;
                       const color = catMap.get(t.categoryId)?.color ?? '#A8D5BA';
                       const hasEnd = !!t.endDate;
                       const isStart = isSameDay(d, t.dueDate as Date);
@@ -137,8 +139,8 @@ function MonthPane({ date }: { date: Date }) {
                         return (
                           <div
                             key={t.id}
-                            className={`mx-[-2px] flex h-[15px] items-center ${rounded}`}
-                            style={{ backgroundColor: color }}
+                            className={`mx-[-2px] flex h-[15px] items-center ${rounded} ${isSub ? 'border border-dashed' : ''}`}
+                            style={{ backgroundColor: color, borderColor: isSub ? '#fff' : 'transparent' }}
                           >
                             {isStart && (
                               <span
@@ -146,6 +148,7 @@ function MonthPane({ date }: { date: Date }) {
                                   t.isCompleted ? 'line-through' : ''
                                 } text-neutral-800`}
                               >
+                                {isSub && <span className="mr-[1px]">子</span>}
                                 {t.title}
                               </span>
                             )}
@@ -157,14 +160,15 @@ function MonthPane({ date }: { date: Date }) {
                       return (
                         <div
                           key={t.id}
-                          className="flex min-w-0 items-center rounded-[1px] px-[2px] py-[1px]"
-                          style={{ backgroundColor: color + 'CC' }}
+                          className={`flex min-w-0 items-center rounded-[1px] px-[2px] py-[1px] ${isSub ? 'border border-dashed' : ''}`}
+                          style={{ backgroundColor: color + 'CC', borderColor: isSub ? '#fff' : 'transparent' }}
                         >
                           <span
                             className={`min-w-0 flex-1 truncate text-[8.5px] leading-[11px] font-medium ${
                               t.isCompleted ? 'line-through' : ''
                             } text-neutral-700`}
                           >
+                            {isSub && <span className="mr-[1px]">子</span>}
                             {t.title}
                           </span>
                         </div>
